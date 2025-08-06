@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget Gaming PC Parts Picker 2025</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com/3.4.10"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center bg-gray-900 text-gray-100 transition-colors duration-300 light-theme:bg-gray-100 light-theme:text-gray-900">
+    <!-- Theme toggle button -->
+    <button class="fixed top-4 right-4 bg-amber-500 text-gray-900 font-orbitron text-sm px-3 py-2 rounded-md hover:bg-amber-600 active:bg-amber-700 transition-colors duration-200" onclick="toggleTheme()" aria-label="Toggle Light/Dark Theme">Toggle Theme</button>
+
+    <!-- Main title -->
+    <h1 class="font-orbitron text-3xl sm:text-4xl font-bold mb-8 text-center">Budget Gaming PC Parts Picker 2025</h1>
+
+    <!-- App container -->
+    <div class="app-container bg-gray-800 light-theme:bg-white rounded-lg p-8 w-full max-w-2xl flex flex-col gap-6 shadow-sm">
+        <!-- Budget selection buttons -->
+        <div class="flex flex-wrap gap-4 justify-center">
+            <button class="budget-btn bg-teal-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-teal-700 active:bg-teal-800 transition-colors duration-200 min-w-[150px]" onclick="selectBuild('entry')" aria-label="Select Entry-Level Build ($400–$500)" tabindex="0">Entry-Level ($400–$500)</button>
+            <button class="budget-btn bg-teal-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-teal-700 active:bg-teal-800 transition-colors duration-200 min-w-[150px]" onclick="selectBuild('mid')" aria-label="Select Mid-Tier Build ($600–$800)" tabindex="0">Mid-Tier ($600–$800)</button>
+            <button class="budget-btn bg-teal-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-teal-700 active:bg-teal-800 transition-colors duration-200 min-w-[150px]" onclick="selectBuild('upper')" aria-label="Select Upper Budget Build ($900)" tabindex="0">Upper Budget ($900)</button>
+            <button class="vendor-btn amd bg-red-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-red-700 active:bg-red-800 transition-colors duration-200 min-w-[150px]" onclick="selectBuild('amd')" aria-label="Select All-AMD Build" tabindex="0">All-AMD Build</button>
+            <button class="vendor-btn intel bg-blue-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-blue-700 active:bg-blue-800 transition-colors duration-200 min-w-[150px]" onclick="selectBuild('intel')" aria-label="Select All-Intel Build" tabindex="0">All-Intel Build</button>
+            <button class="reset-btn bg-purple-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-purple-700 active:bg-purple-800 transition-colors duration-200 min-w-[150px]" onclick="resetBuild()" aria-label="Reset Build Selection" tabindex="0">Reset</button>
+        </div>
+
+        <!-- Build display area -->
+        <div class="build-display bg-gray-800 light-theme:bg-white rounded-md p-5 text-lg relative" id="buildDisplay" role="region" aria-live="polite">
+            <h2 class="font-orbitron text-2xl font-bold text-center mb-4">Welcome!</h2>
+            <p class="text-center">Choose a budget tier or vendor above to view your gaming PC build.</p>
+        </div>
+
+        <!-- Cost breakdown chart -->
+        <div class="chart-container hidden mt-4" id="chartContainer">
+            <canvas id="costBreakdownChart" class="w-full max-w-md mx-auto"></canvas>
+        </div>
+
+        <!-- Toast notification -->
+        <div class="toast hidden fixed bottom-4 right-4 bg-teal-600 text-white font-orbitron text-sm px-4 py-2 rounded-md" id="toast"></div>
+    </div>
+
+    <!-- Copyright notice -->
+    <div class="mt-8 text-sm text-gray-400 light-theme:text-gray-600 text-center">©2025 Indie Kings</div>
+
+    <script>
+        // Load saved theme on page load
+        window.addEventListener('load', () => {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+            }
+        });
+
+        // Function to toggle light/dark theme and save to localStorage
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark');
+        }
+
+        // Function to escape HTML characters for security
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Function to show toast notification
+        function showToast(message, duration = 2000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, duration);
+        }
+
+        // Function to create cost breakdown chart
+        function createChart(parts) {
+            const ctx = document.getElementById('costBreakdownChart').getContext('2d');
+            const existingChart = Chart.getChart(ctx);
+            if (existingChart) existingChart.destroy();
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: parts.map(part => part.component),
+                    datasets: [{
+                        data: parts.map(part => part.price),
+                        backgroundColor: ['#3498db', '#e74c3c', '#f1c40f', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Orbitron', size: 12 },
+                                color: document.body.classList.contains('light-theme') ? '#2c3e50' : '#ecf0f1'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Predefined PC builds with MSRP pricing, explanations, and benchmarks for 2025
+        const builds = {
+            entry: {
+                name: "Entry-Level Build ($400–$500)",
+                budgetMax: 500,
+                parts: [
+                    {
+                        component: "CPU",
+                        name: "AMD Ryzen 5 5600",
+                        price: 119,
+                        explanation: "A 6-core, 12-thread Zen 3 CPU, offering excellent performance for esports titles like Valorant and Rocket League at a budget-friendly price.",
+                        benchmarks: "Cinebench R23: Single-Core 1500, Multi-Core 10500"
+                    },
+                    {
+                        component: "GPU",
+                        name: "NVIDIA GeForce RTX 3050",
+                        price: 179,
+                        explanation: "A budget GPU with 8GB VRAM and ray-tracing, perfect for 1080p esports gaming at high settings with smooth framerates.",
+                        benchmarks: "1080p High: Valorant – 180 FPS, Fortnite – 150 FPS, Rocket League – 200 FPS"
+                    },
+                    {
+                        component: "RAM",
+                        name: "16GB DDR4 3200MHz",
+                        price: 40,
+                        explanation: "Dual-channel 16GB DDR4 ensures smooth multitasking and gaming, avoiding single-channel bottlenecks."
+                    },
+                    {
+                        component: "Storage",
+                        name: "1TB NVMe SSD",
+                        price: 60,
+                        explanation: "A 1TB NVMe SSD provides fast load times and ample storage for games and apps, addressing small SSD criticisms."
+                    },
+                    {
+                        component: "Motherboard",
+                        name: "B550 Micro-ATX",
+                        price: 80,
+                        explanation: "A compact AM4 motherboard with PCIe 4.0 support, compatible with Ryzen 5000-series CPUs and cost-effective."
+                    },
+                    {
+                        component: "PSU",
+                        name: "450W 80+ Bronze",
+                        price: 40,
+                        explanation: "A reliable 450W PSU with 80+ Bronze efficiency, sufficient for this low-power build."
+                    },
+                    {
+                        component: "Case",
+                        name: "Basic ATX Case",
+                        price: 35,
+                        explanation: "A simple, well-ventilated case with decent build quality for budget-conscious gamers."
+                    }
+                ],
+                total: 493
+            },
+            mid: {
+                name: "Mid-Tier Build ($600–$800)",
+                budgetMax: 800,
+                parts: [
+                    {
+                        component: "CPU",
+                        name: "AMD Ryzen 5 7600",
+                        price: 199,
+                        explanation: "A 6-core, 12-thread Zen 4 CPU on AM5, offering top-tier gaming performance and DDR5 support for 1080p AAA titles.",
+                        benchmarks: "Cinebench R23: Single-Core 1800, Multi-Core 14000"
+                    },
+                    {
+                        component: "GPU",
+                        name: "AMD Radeon RX 7600",
+                        price: 259,
+                        explanation: "A strong 1080p GPU with 8GB VRAM, capable of running AAA games like Cyberpunk 2077 at medium-to-high settings.",
+                        benchmarks: "1080p High: Cyberpunk 2077 – 70 FPS, Starfield – 65 FPS, Call of Duty: MW3 – 110 FPS"
+                    },
+                    {
+                        component: "RAM",
+                        name: "16GB DDR5 5200MHz",
+                        price: 75,
+                        explanation: "Fast DDR5 RAM at 5200MHz enhances gaming and multitasking, optimized for AM5 platforms."
+                    },
+                    {
+                        component: "Storage",
+                        name: "1TB NVMe SSD",
+                        price: 65,
+                        explanation: "1TB NVMe SSD ensures fast load times and ample storage for large AAA games."
+                    },
+                    {
+                        component: "Motherboard",
+                        name: "B650 ATX",
+                        price: 125,
+                        explanation: "A robust AM5 motherboard with PCIe 4.0 and DDR5 support, ideal for future upgrades."
+                    },
+                    {
+                        component: "PSU",
+                        name: "550W 80+ Gold",
+                        price: 55,
+                        explanation: "A 550W 80+ Gold PSU provides reliable power and efficiency for the RX 7600 and potential upgrades."
+                    },
+                    {
+                        component: "Case",
+                        name: "Mid-Tower ATX Case",
+                        price: 60,
+                        explanation: "A stylish mid-tower case with good airflow and cable management for a mid-tier setup."
+                    }
+                ],
+                total: 798
+            },
+            upper: {
+                name: "Upper Budget Build ($900)",
+                budgetMax: 900,
+                parts: [
+                    {
+                        component: "CPU",
+                        name: "AMD Ryzen 5 7600X",
+                        price: 229,
+                        explanation: "A high-performance Zen 4 CPU with higher clocks than the 7600, perfect for smooth 1080p gaming and multitasking.",
+                        benchmarks: "Cinebench R23: Single-Core 1850, Multi-Core 14500"
+                    },
+                    {
+                        component: "GPU",
+                        name: "NVIDIA GeForce RTX 4060",
+                        price: 299,
+                        explanation: "A powerful GPU with 8GB VRAM and DLSS 3, ideal for smooth 1080p AAA gaming with ray-tracing and upgrade potential.",
+                        benchmarks: "1080p High: Cyberpunk 2077 – 90 FPS (DLSS), Starfield – 85 FPS, Call of Duty: MW3 – 130 FPS"
+                    },
+                    {
+                        component: "RAM",
+                        name: "16GB DDR5 5200MHz",
+                        price: 75,
+                        explanation: "16GB DDR5 at 5200MHz offers cutting-edge speed for gaming and future-proofing."
+                    },
+                    {
+                        component: "Storage",
+                        name: "1TB NVMe SSD",
+                        price: 65,
+                        explanation: "1TB NVMe SSD provides fast load times and ample storage for large games and updates."
+                    },
+                    {
+                        component: "Motherboard",
+                        name: "B650 ATX",
+                        price: 125,
+                        explanation: "A feature-rich AM5 motherboard with PCIe 4.0, supporting DDR5 and future CPU upgrades."
+                    },
+                    {
+                        component: "PSU",
+                        name: "650W 80+ Gold",
+                        price: 65,
+                        explanation: "A 650W 80+ Gold PSU ensures stability and headroom for high-end components and upgrades."
+                    },
+                    {
+                        component: "Case",
+                        name: "Mid-Tower ATX Case",
+                        price: 60,
+                        explanation: "A premium mid-tower case with excellent airflow and aesthetics for high-end builds."
+                    }
+                ],
+                total: 898
+            },
+            amd: {
+                name: "All-AMD Build ($600–$800)",
+                budgetMax: 800,
+                parts: [
+                    {
+                        component: "CPU",
+                        name: "AMD Ryzen 5 7600",
+                        price: 199,
+                        explanation: "A 6-core, 12-thread Zen 4 CPU on AM5, delivering top-tier gaming performance with DDR5 support for AAA titles.",
+                        benchmarks: "Cinebench R23: Single-Core 1800, Multi-Core 14000"
+                    },
+                    {
+                        component: "GPU",
+                        name: "AMD Radeon RX 7600",
+                        price: 259,
+                        explanation: "A powerful 1080p GPU with 8GB VRAM, optimized for AAA games like Starfield at medium-to-high settings with AMD FSR.",
+                        benchmarks: "1080p High: Cyberpunk 2077 – 70 FPS, Starfield – 65 FPS, Call of Duty: MW3 – 110 FPS"
+                    },
+                    {
+                        component: "RAM",
+                        name: "16GB DDR5 5200MHz",
+                        price: 75,
+                        explanation: "Fast DDR5 RAM at 5200MHz enhances gaming and multitasking, ideal for Ryzen CPUs."
+                    },
+                    {
+                        component: "Storage",
+                        name: "1TB NVMe SSD",
+                        price: 65,
+                        explanation: "1TB NVMe SSD offers fast load times and ample storage for large games."
+                    },
+                    {
+                        component: "Motherboard",
+                        name: "B650 ATX",
+                        price: 125,
+                        explanation: "A robust AM5 motherboard with PCIe 4.0 and DDR5 support, perfect for an all-AMD build."
+                    },
+                    {
+                        component: "PSU",
+                        name: "550W 80+ Gold",
+                        price: 55,
+                        explanation: "A 550W 80+ Gold PSU provides reliable power for AMD components and future upgrades."
+                    },
+                    {
+                        component: "Case",
+                        name: "Mid-Tower ATX Case",
+                        price: 60,
+                        explanation: "A stylish mid-tower case with good airflow, suitable for an all-AMD gaming setup."
+                    }
+                ],
+                total: 798
+            },
+            intel: {
+                name: "All-Intel Build ($600–$800)",
+                budgetMax: 800,
+                parts: [
+                    {
+                        component: "CPU",
+                        name: "Intel Core i5-14400",
+                        price: 210,
+                        explanation: "A 10-core (6P+4E), 16-thread CPU from Intel’s 14th Gen, offering strong gaming and multitasking performance for 1080p AAA titles.",
+                        benchmarks: "Cinebench R23: Single-Core 1800, Multi-Core 13500"
+                    },
+                    {
+                        component: "GPU",
+                        name: "Intel Arc A750",
+                        price: 250,
+                        explanation: "A capable 1080p GPU with 8GB VRAM, supporting ray-tracing and Intel XeSS, ideal for AAA games at medium-to-high settings.",
+                        benchmarks: "1080p High: Cyberpunk 2077 – 65 FPS (XeSS), Starfield – 60 FPS, Call of Duty: MW3 – 100 FPS"
+                    },
+                    {
+                        component: "RAM",
+                        name: "16GB DDR5 5200MHz",
+                        price: 75,
+                        explanation: "Fast DDR5 RAM at 5200MHz ensures smooth performance, optimized for Intel’s 14th Gen CPUs."
+                    },
+                    {
+                        component: "Storage",
+                        name: "1TB NVMe SSD",
+                        price: 65,
+                        explanation: "1TB NVMe SSD provides fast load times and ample storage for games and apps."
+                    },
+                    {
+                        component: "Motherboard",
+                        name: "B760 ATX",
+                        price: 120,
+                        explanation: "A reliable LGA 1700 motherboard with PCIe 4.0 and DDR5 support, compatible with Intel 14th Gen CPUs."
+                    },
+                    {
+                        component: "PSU",
+                        name: "550W 80+ Gold",
+                        price: 55,
+                        explanation: "A 550W 80+ Gold PSU ensures stable power delivery for Intel components and future upgrades."
+                    },
+                    {
+                        component: "Case",
+                        name: "Mid-Tower ATX Case",
+                        price: 60,
+                        explanation: "A stylish mid-tower case with good airflow, suitable for an all-Intel gaming setup."
+                    }
+                ],
+                total: 795
+            }
+        };
+
+        // Function to generate build text for copying
+        function generateBuildText(tier) {
+            const build = builds[tier];
+            if (!build) return '';
+            let text = `${build.name}\nTotal Cost: $${build.total}\n\nComponents:\n`;
+            build.parts.forEach(part => {
+                text += `${part.component}: ${part.name} - $${part.price}\n`;
+                text += `Explanation: ${part.explanation}\n`;
+                if (part.benchmarks) {
+                    text += `Benchmarks: ${part.benchmarks}\n`;
+                }
+                text += '\n';
+            });
+            text += `Budget Used: ${(build.total / build.budgetMax * 100).toFixed(1)}% ($${build.total}/$${build.budgetMax})`;
+            return text;
+        }
+
+        // Function to copy build to clipboard
+        function copyBuild(tier) {
+            const text = generateBuildText(tier);
+            navigator.clipboard.writeText(text).then(() => {
+                const copyBtn = document.querySelector('.copy-btn');
+                if (copyBtn) {
+                    copyBtn.textContent = 'Copied!';
+                    showToast('Build copied to clipboard!');
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy Build';
+                    }, 2000);
+                }
+            }).catch(() => {
+                showToast('Failed to copy build. Please try again.', 3000);
+            });
+        }
+
+        // Function to display the selected build
+        function selectBuild(tier) {
+            const display = document.getElementById('buildDisplay');
+            const chartContainer = document.getElementById('chartContainer');
+            const buttons = document.querySelectorAll('.budget-btn, .vendor-btn, .reset-btn');
+
+            // Show loading spinner
+            display.innerHTML = `
+                <div class="flex justify-center items-center h-32">
+                    <div class="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+            `;
+            setTimeout(() => {
+                const build = builds[tier];
+
+                // Handle invalid tier
+                if (!build) {
+                    display.innerHTML = `
+                        <h2 class="font-orbitron text-2xl font-bold text-center mb-4">Error</h2>
+                        <p class="text-center">Invalid build selected. Please try again.</p>
+                    `;
+                    chartContainer.classList.add('hidden');
+                    window.scrollTo({ top: display.offsetTop, behavior: 'smooth' });
+                    return;
+                }
+
+                // Calculate budget progress
+                const progressPercent = (build.total / build.budgetMax * 100).toFixed(1);
+
+                // Generate HTML for the build with explanations and benchmarks
+                let partsHtml = '<ul class="space-y-3">';
+                build.parts.forEach((part, index) => {
+                    const className = part.component.toLowerCase() === 'cpu' ? 'cpu' : part.component.toLowerCase() === 'gpu' ? 'gpu' : '';
+                    partsHtml += `
+                        <li class="group ${className} bg-gray-700 light-theme:bg-gray-200 rounded p-3 hover:bg-gray-600 light-theme:hover:bg-gray-300 transition-colors duration-200" aria-describedby="tooltip-${tier}-${index}">
+                            <strong class="${part.component.toLowerCase() === 'cpu' ? 'text-blue-400' : part.component.toLowerCase() === 'gpu' ? 'text-red-400' : 'text-amber-500'}">${escapeHtml(part.component)}:</strong> ${escapeHtml(part.name)} - $${part.price}
+                            <div id="tooltip-${tier}-${index}" class="explanation text-sm text-gray-200 light-theme:text-gray-800 bg-gray-700 light-theme:bg-gray-200 rounded p-2 mt-2 hidden group-hover:block sm:block">${escapeHtml(part.explanation)}</div>
+                            <div class="explanation text-sm text-gray-200 light-theme:text-gray-800 mt-2 block sm:hidden">${escapeHtml(part.explanation)}</div>
+                            ${part.benchmarks ? `
+                                <div class="benchmarks text-sm text-amber-500 light-theme:text-amber-600 bg-gray-700 light-theme:bg-gray-200 rounded p-2 mt-2">
+                                    <ul class="list-disc pl-4">
+                                        ${part.benchmarks.split(', ').map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                                    </ul>
+                                </div>
+                            ` : ''}
+                        </li>
+                    `;
+                });
+                partsHtml += '</ul>';
+
+                // Update display
+                display.innerHTML = `
+                    <h2 class="font-orbitron text-2xl font-bold text-center mb-4">${escapeHtml(build.name)}</h2>
+                    ${partsHtml}
+                    <div class="budget-progress mt-4 text-center text-sm">
+                        Budget Used: ${progressPercent}% (${build.total}/${build.budgetMax})
+                        <div class="budget-progress-bar w-full h-2 bg-gray-600 light-theme:bg-gray-300 rounded-full overflow-hidden mt-2">
+                            <div class="budget-progress-fill h-full bg-teal-500 transition-all duration-500" style="width: ${progressPercent}%"></div>
+                        </div>
+                    </div>
+                    <div class="total-cost font-orbitron text-xl font-bold text-center mt-4 text-amber-500 light-theme:text-amber-600">Total Cost: $${build.total}</div>
+                    <button class="copy-btn bg-teal-600 text-white font-orbitron text-lg px-4 py-3 rounded-md hover:bg-teal-700 active:bg-teal-800 transition-colors duration-200 mt-4 w-full sm:w-auto" onclick="copyBuild('${tier}')" aria-label="Copy Build Details to Clipboard" tabindex="0">Copy Build</button>
+                `;
+
+                // Show chart
+                chartContainer.classList.remove('hidden');
+                createChart(build.parts);
+                window.scrollTo({ top: display.offsetTop, behavior: 'smooth' });
+            }, 300); // Simulate loading delay
+        }
+
+        // Function to reset the build display
+        function resetBuild() {
+            const display = document.getElementById('buildDisplay');
+            const chartContainer = document.getElementById('chartContainer');
+            display.innerHTML = `
+                <div class="flex justify-center items-center h-32">
+                    <div class="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+            `;
+            setTimeout(() => {
+                display.innerHTML = `
+                    <h2 class="font-orbitron text-2xl font-bold text-center mb-4">Welcome!</h2>
+                    <p class="text-center">Choose a budget tier or vendor above to view your gaming PC build.</p>
+                `;
+                chartContainer.classList.add('hidden');
+                window.scrollTo({ top: display.offsetTop, behavior: 'smooth' });
+            }, 300);
+        }
+
+        // Add keyboard navigation
+        document.querySelectorAll('.budget-btn, .vendor-btn, .reset-btn, .copy-btn').forEach(btn => {
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    btn.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
